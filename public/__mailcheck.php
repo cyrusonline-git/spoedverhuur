@@ -29,8 +29,15 @@ echo "test_adres         : " . setting('test_adres', '-') . "\n";
 echo "mail_van_naam      : " . setting('mail_van_naam', '-') . "\n";
 echo "APP_ENV/DEBUG      : " . config('app.env') . ' / ' . (config('app.debug') ? 'true' : 'false') . "\n\n";
 
-echo "LAATSTE 15 MAILTAKEN\n" . str_repeat('-', 60) . "\n";
-foreach (\App\Models\MailTaak::orderByDesc('id')->limit(15)->get() as $t) {
+echo "AANTAL MAILTAKEN PER SOORT EN STATUS\n" . str_repeat('-', 60) . "\n";
+foreach (\App\Models\MailTaak::selectRaw('soort, status, count(*) as n, max(updated_at) as laatst')->groupBy('soort', 'status')->orderBy('soort')->get() as $r) {
+    printf("%-18s %-12s %3d  laatst %s\n", $r->soort, $r->status, $r->n, $r->laatst);
+}
+$limiet = isset($_GET['alles']) ? 200 : 15;
+echo "\nLAATSTE $limiet MAILTAKEN" . (isset($_GET['soort']) ? " (soort " . preg_replace('/[^a-z_]/', '', $_GET['soort']) . ")" : '') . "\n" . str_repeat('-', 60) . "\n";
+$q = \App\Models\MailTaak::orderByDesc('id')->limit($limiet);
+if (isset($_GET['soort'])) $q->where('soort', preg_replace('/[^a-z_]/', '', $_GET['soort']));
+foreach ($q->get() as $t) {
     printf("#%-4d %-19s %-12s %-16s test=%s aan=%s\n      %s%s\n", $t->id, $t->updated_at?->format('d-m H:i:s'), $t->status, $t->soort, $t->test_modus ? 'ja' : 'nee',
         json_encode($t->ontvangers, JSON_UNESCAPED_UNICODE), mb_substr((string) $t->onderwerp, 0, 90), $t->fout ? "\n      FOUT: " . mb_substr($t->fout, 0, 300) : '');
 }
