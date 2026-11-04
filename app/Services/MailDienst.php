@@ -78,7 +78,9 @@ class MailDienst
             'gepland_op' => $taak->gepland_op ?? now(), 'bijlage_pad' => $opties['bijlage_pad'] ?? null,
             'aangemaakt_door' => $opties['door'] ?? (app()->runningInConsole() ? 'scheduler' : (core_gebruiker()['name'] ?? null)),
         ]);
-        if (! $aan) {
+        // Zonder (geldig) ontvangeradres: in productie overslaan; in TESTMODUS tóch naar het
+        // testadres sturen, zodat je ruilingen e.d. kunt testen met collega's zonder e-mail.
+        if (! $aan && ! $test) {
             $taak->fill(['status' => 'overgeslagen', 'fout' => 'Geen (geldig) e-mailadres.'])->save();
 
             return $taak;
@@ -93,9 +95,12 @@ class MailDienst
 
                     return $taak;
                 }
-                $onderwerp = '[TEST → '.implode(', ', $aan).($cc ? ' cc '.implode(', ', $cc) : '').'] '.$onderwerp;
+                $onderwerp = '[TEST → '.($aan ? implode(', ', $aan) : 'GEEN E-MAILADRES bij ontvanger').($cc ? ' cc '.implode(', ', $cc) : '').'] '.$onderwerp;
                 $echteAan = $testadres;
                 $echteCc = [];
+                if (! $aan) {
+                    $taak->fout = 'Ontvanger heeft geen e-mailadres; in testmodus toch naar het testadres gestuurd.';
+                }
             }
             $mail = new SpoedMail($onderwerp, $tekstOfHtml, $opties);
             $m = Mail::to($echteAan);
@@ -103,7 +108,7 @@ class MailDienst
                 $m->cc($echteCc);
             }
             $m->send($mail);
-            $taak->fill(['status' => 'verzonden', 'verzonden_op' => now(), 'fout' => null])->save();
+            $taak->fill(['status' => 'verzonden', 'verzonden_op' => now(), 'fout' => $taak->fout ?: null])->save();
         } catch (\Throwable $e) {
             report($e);
             $taak->fill(['status' => 'mislukt', 'fout' => mb_substr($e->getMessage(), 0, 1000)])->save();
