@@ -92,7 +92,7 @@ class CoreSso
                 }
             }
             if (! is_array($data)) {
-                return $pagina === 1 ? null : $alles;
+                return null;   // ook bij een latere pagina: liever niets dan een halve lijst (Wim 11-12-2026)
             }
             $rijen = $data['data'] ?? (array_is_list($data) ? $data : []);
             foreach ($rijen as $r) {

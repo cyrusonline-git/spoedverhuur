@@ -34,6 +34,12 @@ class MedewerkerController extends Controller
                 ->orWhereHas('aliassen', fn ($a) => $a->where('alias', 'like', '%'.NaamMatch::normaliseer($zoek).'%')));
         }
         $lijst = $q->get();
+        // Inactief (niet meer in CORE / uit dienst) wordt niet getoond, tenzij gevraagd (Wim 11-12-2026)
+        $inactiefMetRooster = $lijst->filter(fn ($m) => ! $m->actief && $m->diensten_dit_jaar > 0)->values();
+        $aantalInactief = $lijst->where('actief', false)->count();
+        if (! $request->boolean('inactief')) {
+            $lijst = $lijst->where('actief', true)->values();
+        }
         if ($request->boolean('ontbreekt')) {
             $lijst = $lijst->filter(fn ($m) => $m->ontbreekt())->values();
         }
@@ -58,11 +64,13 @@ class MedewerkerController extends Controller
 
         return view('admin.medewerkers.index', [
             'lijst' => $lijst,
+            'inactiefMetRooster' => $inactiefMetRooster,
+            'aantalInactief' => $aantalInactief,
             'nietGekoppeld' => $nietGekoppeld,
             'zoek' => $zoek,
             'jaar' => $jaar,
             'gesynct' => $gesynct ? \Carbon\Carbon::createFromTimestamp($gesynct, 'Europe/Amsterdam') : null,
-            'totaal' => Medewerker::count(),
+            'totaal' => Medewerker::where('actief', true)->count(),
             'aantalCore' => Medewerker::whereNotNull('core_employee_id')->count(),
             'aantalOntbreekt' => Medewerker::actief()->get()->filter(fn ($m) => $m->ontbreekt())->count(),
         ]);
@@ -85,6 +93,9 @@ class MedewerkerController extends Controller
         $k = $sync->herkoppel();
         audit('medewerkers.sync', 'Medewerkers opgehaald uit CORE', ['aantal' => $n, 'gekoppeld' => $k['gekoppeld']]);
         $msg = $n.' medewerkerkaarten opgehaald uit CORE.';
+        if (($weg = (int) Cache::get('medewerkers.uitgezet', 0)) > 0) {
+            $msg .= ' '.$weg.' medewerker(s) staan niet meer (actief) in CORE en zijn op inactief gezet.';
+        }
         if ($k['gekoppeld'] > 0) {
             $msg .= ' '.$k['gekoppeld'].' roosternamen zijn alsnog aan een medewerker gekoppeld.';
         }

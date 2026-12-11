@@ -49,6 +49,19 @@ class MedewerkerSync
             $m ? $m->update($velden) : Medewerker::create($velden);
             $n++;
         }
+        // Opschonen (Wim 11-12-2026): wie uit CORE komt maar daar niet meer actief is (uit dienst, kaart weg),
+        // gaat in de app op inactief. Alleen bij een volledige, plausibele lijst — nooit bij een storing.
+        $uitgezet = 0;
+        if ($n >= 20 && $gezien) {
+            foreach (Medewerker::whereNotNull('core_employee_id')->whereNotIn('core_employee_id', $gezien)->where('actief', true)->get() as $weg) {
+                $weg->update(['actief' => false]);
+                $uitgezet++;
+                if (function_exists('audit')) {
+                    audit('medewerker_inactief', $weg->naam, ['reden' => 'niet meer (actief) in CORE']);
+                }
+            }
+        }
+        Cache::put('medewerkers.uitgezet', $uitgezet, 86400);
         Cache::put('medewerkers.gesynct_op', now()->timestamp, 86400);
 
         return $n;

@@ -65,10 +65,20 @@
 </div>
 @endif
 
+@if($inactiefMetRooster->isNotEmpty())
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-2"></i><strong>Niet meer in CORE, maar nog in het rooster van {{ $jaar }}:</strong>
+    @foreach($inactiefMetRooster as $m)
+        {{ $m->naam }} ({{ $m->diensten_dit_jaar }} {{ $m->diensten_dit_jaar === 1 ? 'dienst' : 'diensten' }}){{ $loop->last ? '' : ',' }}
+    @endforeach
+    — zet die diensten over naar een collega (Rooster bewerken).
+</div>
+@endif
 <form method="get" class="card mb-3"><div class="card-body py-2">
     <div class="row g-2 align-items-center">
         <div class="col-md-4"><input type="search" name="zoek" value="{{ $zoek }}" class="form-control form-control-sm" placeholder="Zoek op naam, e-mail, personeelsnummer of schrijfwijze…"></div>
         <div class="col-auto form-check form-switch ms-2"><input class="form-check-input" type="checkbox" name="ontbreekt" value="1" id="f-ontbreekt" {{ request()->boolean('ontbreekt') ? 'checked' : '' }} onchange="this.form.submit()"><label class="form-check-label small" for="f-ontbreekt">alleen met ontbrekende gegevens</label></div>
+        <div class="col-auto form-check form-switch ms-2"><input class="form-check-input" type="checkbox" name="inactief" value="1" id="f-inactief" {{ request()->boolean('inactief') ? 'checked' : '' }} onchange="this.form.submit()"><label class="form-check-label small" for="f-inactief">ook inactief ({{ $aantalInactief }})</label></div>
         <div class="col-auto form-check form-switch ms-2"><input class="form-check-input" type="checkbox" name="rooster" value="1" id="f-rooster" {{ request()->boolean('rooster') ? 'checked' : '' }} onchange="this.form.submit()"><label class="form-check-label small" for="f-rooster">alleen roosterpersonen (met diensten)</label></div>
         <div class="col-auto"><button class="btn btn-sm btn-outline-secondary"><i class="bi bi-search"></i></button> @if($zoek !== '' || request()->boolean('ontbreekt') || request()->boolean('rooster'))<a href="{{ route('admin.medewerkers') }}" class="btn btn-sm btn-link">wis</a>@endif</div>
     </div>
