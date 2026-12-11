@@ -76,6 +76,40 @@ class RuilBeheerController extends Controller
         return back()->with('ok', 'Ruilverzoek #'.$ruiling->id.' afgewezen; de aanvrager krijgt een mail.');
     }
 
+    /** Noodruil (Wim 11-12-2026): beheerder wisselt direct een dienst tussen twee mensen, zonder bevestiging. */
+    public function direct()
+    {
+        return view('admin.ruilingen.direct', [
+            'medewerkers' => Medewerker::where('actief', true)->orderBy('naam')->get(),
+            'dagNamen' => array_combine(range(1, 7), array_map(fn ($d) => \App\Services\Weekindeling::dagNaam($d), range(1, 7))),
+        ]);
+    }
+
+    public function directOpslaan(Request $request)
+    {
+        $data = $request->validate([
+            'dienst_id' => 'required|integer',
+            'type' => 'required|string',
+            'naar_medewerker_id' => 'required|integer',
+            'tegen_dienst_id' => 'nullable|integer',
+            'dagen_van' => 'nullable|integer|min:1|max:7',
+            'dagen_tm' => 'nullable|integer|min:1|max:7',
+            'opmerking' => 'required|string|min:3|max:1000',
+        ], [
+            'dienst_id.required' => 'Kies de dienst die gewisseld moet worden.',
+            'naar_medewerker_id.required' => 'Kies wie de dienst overneemt.',
+            'opmerking.required' => 'Vul de reden van de noodruil in.',
+            'opmerking.min' => 'Vul de reden van de noodruil in.',
+        ]);
+        try {
+            $r = app(Ruilen::class)->directDoorBeheerder($data, $this->naam());
+        } catch (ValidationException $e) {
+            return back()->withInput()->withErrors($e->errors());
+        }
+
+        return redirect()->route('admin.ruilingen')->with('ok', 'Noodruil #'.$r->id.' doorgevoerd: '.app(Ruilen::class)->omschrijving($r).'. Het rooster is aangepast en beide medewerkers krijgen een mail.');
+    }
+
     private function naam(): string
     {
         return core_gebruiker()['name'] ?? 'beheerder';

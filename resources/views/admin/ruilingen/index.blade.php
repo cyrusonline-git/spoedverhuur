@@ -6,7 +6,10 @@
         <h1><i class="bi bi-arrow-left-right me-2 text-boels"></i>Ruilingen beheren</h1>
         <p>Alle ruilverzoeken. Een bevestigde ruiling terugdraaien zet het rooster terug zoals ervoor (reden verplicht); een open verzoek kun je namens de organisatie afwijzen.</p>
     </div>
-    <a href="{{ route('ruilen.nieuw') }}" class="btn btn-outline-boels"><i class="bi bi-plus-lg me-1"></i>Nieuw ruilverzoek</a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('admin.ruilingen.direct') }}" class="btn btn-danger"><i class="bi bi-lightning-charge me-1"></i>Noodruil</a>
+        <a href="{{ route('ruilen.nieuw') }}" class="btn btn-outline-boels"><i class="bi bi-plus-lg me-1"></i>Nieuw ruilverzoek</a>
+    </div>
 </div>
 
 @if($errors->any())

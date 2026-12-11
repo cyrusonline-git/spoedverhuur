@@ -271,7 +271,9 @@ class MailDienst
         $onderwerp = ($teruggedraaid ? 'Ruiling teruggedraaid: ' : 'Ruiling bevestigd: ').$oms;
         $tekst = $teruggedraaid
             ? "De volgende ruiling is door de beheerder teruggedraaid:\n$oms\n\nReden: ".($r->opmerking ?: '—')."\n\nHet rooster staat weer zoals vóór de ruiling."
-            : "De ruiling is door beide partijen bevestigd en verwerkt in het rooster:\n$oms\n\nDe nieuwe dienstdoende ontvangt voortaan de aankondigingen. Bekijk je diensten: ".$this->url('/mijn-diensten');
+            : ($r->aangevraagd_door_id === null && str_contains((string) $r->afgehandeld_door, 'noodruil')
+                ? "De beheerder heeft de volgende dienstwissel direct doorgevoerd (noodsituatie):\n$oms\n\nReden: ".preg_replace('/^Noodruil door beheerder: /', '', (string) $r->opmerking)."\n\nHet rooster is aangepast."
+                : "De ruiling is door beide partijen bevestigd en verwerkt in het rooster:\n$oms")."\n\nDe nieuwe dienstdoende ontvangt voortaan de aankondigingen. Bekijk je diensten: ".$this->url('/mijn-diensten');
 
         return $this->verstuur($teruggedraaid ? 'ruil_afgewezen' : 'ruil_bevestigd', $r->id.($teruggedraaid ? ':terug' : ''), [$r->van?->emailEffectief(), $r->naar?->emailEffectief()], $onderwerp, $tekst, ['cc' => self::adressen('mail_cc_ruilingen')]);
     }

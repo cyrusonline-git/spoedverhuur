@@ -79,6 +79,8 @@ Route::middleware('core')->group(function () {
         Route::post('/dienstsoorten', [DienstSoortController::class, 'opslaan'])->name('dienstsoorten.opslaan');
         // Ruilingen beheren
         Route::get('/ruilingen', [RuilBeheerController::class, 'index'])->name('ruilingen');
+        Route::get('/ruilingen/direct', [RuilBeheerController::class, 'direct'])->name('ruilingen.direct');           // noodruil, alleen beheerder
+        Route::post('/ruilingen/direct', [RuilBeheerController::class, 'directOpslaan'])->name('ruilingen.direct.opslaan');
         Route::post('/ruilingen/{ruiling}/terugdraai', [RuilBeheerController::class, 'terugdraai'])->name('ruilingen.terugdraai');
         Route::post('/ruilingen/{ruiling}/afwijs', [RuilBeheerController::class, 'afwijs'])->name('ruilingen.afwijs');
         // Mailcentrum
